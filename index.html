@@ -19,8 +19,9 @@ header small{color:#9ca3af;font-size:12px}
 .srch::placeholder{color:#9ca3af}
 main{padding:12px;max-width:760px;margin:auto}
 .sum{color:#6b7280;font-size:14px;margin:2px 2px 10px}
-.card{background:#fff;border:1px solid #e5e7eb;border-radius:12px;padding:12px 14px;margin-bottom:10px}
-.ten{font-weight:800;font-size:17px}
+.card{background:#fff;border:1px solid #e5e7eb;border-radius:12px;padding:12px 14px;margin-bottom:10px;position:relative}
+.cp{position:absolute;top:10px;right:10px;border:1px solid #d1d5db;background:#f9fafb;border-radius:8px;padding:6px 10px;font-size:14px;color:#111827}.cp.ok{background:#dcfce7;border-color:#86efac;color:#15803d}
+.ten{font-weight:800;font-size:17px;padding-right:96px}
 .cfg{color:#374151;font-size:15px;margin-top:3px}
 .sr{color:#374151;font-size:14px;margin-top:2px;font-family:ui-monospace,Menlo,monospace;letter-spacing:.3px}.sr b{color:#111827}
 .meta{color:#6b7280;font-size:14px;margin-top:5px}
@@ -92,6 +93,7 @@ function card(m){
   if(m.pin) meta.push('Pin: <b>'+esc(m.pin)+'</b>');
   if(m.tinh_trang) meta.push('<b>'+esc(m.tinh_trang)+'</b>');
   return `<div class="card">
+    <button class="cp" onclick="saoChep(this,'${esc(m.ma_may)}')">📋 Copy</button>
     <div class="ten">${esc(m.ten_hang)}</div>
     ${m.serial?`<div class="sr">Serial: <b>${esc(m.serial)}</b></div>`:''}
     ${m.cau_hinh?`<div class="cfg">${esc(m.cau_hinh)}</div>`:''}
@@ -99,6 +101,17 @@ function card(m){
     ${num(m.gia_ban_du_tinh)>0?`<div class="gia">${vnd(m.gia_ban_du_tinh)} <span>nghìn đ · giá bán dự kiến</span></div>`:''}
   </div>`;
 }
+/* Copy thông tin máy để gửi khách (bỏ mục nội bộ: chưa vệ sinh, bitlock, sửa chữa) */
+function ttKhach(t){ return String(t||'').split(';').map(x=>x.trim()).filter(x=>x && !/^(chưa vệ sinh|bitlock|sửa chữa)/i.test(x)).join('; '); }
+function saoChep(btn, id){
+  const m = KHO.find(x=>x.ma_may===id); if(!m) return;
+  const tt = ttKhach(m.tinh_trang);
+  const t = [m.ten_hang, m.serial?'Serial: '+m.serial:'', m.cau_hinh?'Cấu hình: '+m.cau_hinh:'', m.pin?'Pin: '+m.pin:'', 'Tình trạng: '+(tt||'Tốt'),
+    num(m.gia_ban_du_tinh)>0?'Giá: '+vnd(m.gia_ban_du_tinh)+'.000đ':''].filter(Boolean).join('\n');
+  const xong = ()=>{ btn.textContent='✓ Đã copy'; btn.classList.add('ok'); setTimeout(()=>{btn.textContent='📋 Copy'; btn.classList.remove('ok');},1500); };
+  if(navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(t).then(xong).catch(()=>cpCu(t,xong)); else cpCu(t,xong);
+}
+function cpCu(t, xong){ const a=document.createElement('textarea'); a.value=t; a.setAttribute('readonly',''); a.style.position='fixed'; a.style.opacity='0'; document.body.appendChild(a); a.select(); a.setSelectionRange(0,99999); try{document.execCommand('copy'); xong();}catch(e){alert(t);} a.remove(); }
 taiLai();
 </script>
 </body>
